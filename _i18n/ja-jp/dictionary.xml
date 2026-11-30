@@ -7911,7 +7911,6 @@
   <block id="7cb380268ba5ef101fd192503c03a851" category="section-title">Proxmox 用の Storage Manager をインストールしてセットアップする</block>
   <block id="8ef7d23c0a4123be31ad9a21042f57e9" category="paragraph">SMPを使い始めるには、指定された仮想マシン上でWindowsオペレーティングシステムを使用してください。SMPは、Windows Server 2019、2022、および2025で実行できます。</block>
   <block id="f75fc37643c9a38461b3a62dab08a144" category="inline-link">NetApp Console オートメーションハブ</block>
-  <block id="29deacf315fbfe62c3462b416af7aba5" category="list-text">SMPパッケージ（約17MB）を<block ref="0398c7fb0cc5a396466a8e016035628d" category="inline-link-rx"></block>からダウンロードしてください。</block>
   <block id="b7982d00d3982934a62491f7e24e253c" category="example-title">SMPダウンロードページを表示</block>
   <block id="e6b01aba18ae9101d6eae1b7f434703b" category="image-alt">NetApp Console Automation hub の SMP インストーラーダウンロードページ</block>
   <block id="c77cdfc65f1e1add4c6d39d770ada25d" category="list-text">パッケージを解凍します。</block>
@@ -10757,4 +10756,50 @@
   <block id="8630286f7f0c6df3110c469fde71488d" category="paragraph">これで Migration Toolkit for Virtualization （MTV）をインストールできます。インストールのサポートについては、<block ref="684d83d1bf0551153556a173bf68c205" category="inline-link-macro-rx"></block>に記載されている手順を参照してください。</block>
   <block id="ea84cd4ed6281427dce77380eef8157b" category="paragraph"><block ref="387e79dd099ff24c4be03cc7219dd965" category="inline-link-macro-rx"></block>の指示に従ってVDDKイメージを作成し、OpenShiftクラスタからアクセス可能なレジストリにプッシュしてください。</block>
   <block id="5cd4458941cea4ae1dfb6f56491febbb" category="paragraph">移行計画を作成するには、提供されている指示 <block ref="8e9c654427e4288e55170a72ccab8593" category="inline-link-macro-rx"></block> に従ってください。</block>
+  <block id="e7fdf039077e689ff6b8fd6f62982762" category="section-title">ONTAPユーザー権限</block>
+  <block id="45eb2adf409cbfe039f4e5f9b8df6548" category="paragraph">SMPは、ONTAP REST APIを介してONTAPを管理します。クラスタ<block ref="21232f297a57a5a743894a0e4a801fc3" prefix=" " category="inline-code"></block>またはSVM<block ref="6173aa5206484b5224450952747c7148" prefix=" " category="inline-code"></block>アカウントを使用する代わりに、SMPが必要とするアクセス権限のみを付与するカスタムRESTロールを持つ専用のONTAPユーザーを作成します。</block>
+  <block id="e2327e372efec11b992870e73ab8a5ff" category="paragraph">エンドポイントへのアクセスは、そのエンドポイントの配下にあるエンドポイントにも適用されます。たとえば、<block ref="e4bda0100c995f1a022b02958516473a" prefix=" " category="inline-code"></block>へのアクセスには、ボリュームスナップショットとボリュームファイルが含まれます。</block>
+  <block id="f5791a18ace280c34a57c2ee7a726d7b" category="cell">使用目的</block>
+  <block id="d48b8c7902dee00442e14d9b1af3af1b" category="cell">/api/cluster</block>
+  <block id="336ebbb2179beaa7340a4f1620f3af40" category="cell">readonly</block>
+  <block id="498613e2d74c21fe8b65414c81e32eb1" category="cell">ONTAP、検出、ジョブのステータス、および日次AutoSupport指標の追加</block>
+  <block id="9c52661d131f07face38ff3baa271d09" category="cell">/api/svm/svms</block>
+  <block id="145230843e2f0a0ca7e45c678e69b5c2" category="cell">検出とSVMの選択</block>
+  <block id="9c00c4c82590637bd6e1c6cc201ec33f" category="cell">/api/storage/aggregates</block>
+  <block id="58cbc3b39a08954e70fee531e42990cf" category="cell">プロビジョニング中にアグリゲートを選択する</block>
+  <block id="a00c50b90749f90a36742b8673eb5362" category="cell">/api/network/ip/interfaces</block>
+  <block id="9eb5e7b8f7877bdc9cd411a27e0d293a" category="cell">優先するデータLIFおよびiSCSIターゲットの選択</block>
+  <block id="e4bda0100c995f1a022b02958516473a" category="cell">/api/storage/volumes</block>
+  <block id="a181a603769c1f98ad927e7367c7aa51" category="cell">all</block>
+  <block id="a9b7320c5685e848af0de2f12f1de866" category="cell">データストアボリュームの作成、サイズ変更、削除、スナップショットの作成、復元、削除、FlexCloneボリューム、およびVMディスクの復元</block>
+  <block id="035793b8ec669871e80b3444230fd065" category="cell">/api/protocols/nfs/export-policies</block>
+  <block id="cd9413b7609c715cd2ea04f2ad78bf07" category="cell">read_create_modify</block>
+  <block id="c42571e694ffb2f3e968b0c0175281c3" category="cell">エクスポートポリシーの作成と更新</block>
+  <block id="06b7e60de283e2e758b24eb1b37b804f" category="cell">/api/storage/luns</block>
+  <block id="94fcb4ca3c87cd73d240001b47d8b315" category="cell">LUNおよび一時的なLUNクローンの作成、復元、削除</block>
+  <block id="5c879dec70d547596e57552c4f4f9eb1" category="cell">/api/protocols/san/igroups</block>
+  <block id="398eb6c5d1e1edb0088e0ef54049ca6f" category="cell">イニシエータグループの作成と検証、およびリストア後の一時的なigroupの削除</block>
+  <block id="943932cdd7f938ace06757f2ff8852ec" category="cell">/api/protocols/san/lun-maps</block>
+  <block id="6e8504a37e320cd444ed70e3cf7e1049" category="cell">LUNのマッピングとマッピング解除</block>
+  <block id="91443afe19221b584756b058dec25daa" category="cell">/api/storage/file/clone</block>
+  <block id="c7bde91eb70d1a5e9e14857d8570759d" category="cell">read_create</block>
+  <block id="2c93f5767ddabe13adff9c39c6686892" category="cell">バックアップ前のVMのクローン作成とクローン スプリットのステータスチェック</block>
+  <block id="43d9d4a0b75cfbede0f14fcc599f98af" category="cell">/api/private/cli/volume/snapshot/restore-file</block>
+  <block id="d44bfa0fd35e9d031fae8977a2cfd786" category="cell">スナップショットからのLUN復元</block>
+  <block id="0100d992071d5c1121847f70dbfc59b1" category="cell">/api/snapmirror/relationships</block>
+  <block id="3dcbc412678f40bc0aab8aa735dfc71e" category="cell">バックアップ後のSnapMirrorの更新。バックアップ ポリシーでこのオプションを使用する場合にのみ必要です。</block>
+  <block id="42c6a9b31870ca2da123418c45f9511e" category="cell">/api/storage/storage-units</block>
+  <block id="c9365bc530f6c171b41915b1097e40d7" category="cell">ASA r2システムでのプロビジョニング、バックアップ、およびリストア。ASA r2システムにのみ必要です。</block>
+  <block id="0f9efc0a3f12acab5ccc6fd5b6f8d0eb" category="paragraph">ロールとユーザーを作成するには、ONTAPクラスタで次の手順を実行します：</block>
+  <block id="07692aef50fbcf9e9b964733a38d015e" category="list-text">表内の各エンドポイントとアクセス レベルについてコマンドを繰り返し、RESTロールを作成します：</block>
+  <block id="200161b84af9b08cee63cc24ef04a8af" category="list-text">SMPユーザーを作成し、役割を割り当てます：</block>
+  <block id="d1022c0585696e00e8adb4965b6f88cd" category="paragraph">SVM管理LIFを使用してONTAPをSMPに追加する場合は、SVM上にロールとユーザーを作成します。プロビジョニング中に利用できるように、<block ref="f1851eed8781f22db14d4f07a13e575d" prefix=" " category="inline-code"></block>コマンドを使用してSMPが使用できるアグリゲートをSVMに割り当てます。</block>
+  <block id="4c2a1e8238b5d37500269ff2b75d8354" category="list-text">SMPパッケージ（約17MB）を<block ref="93ce45ea0c39b01c06070ddd3f744762" category="inline-link-rx"></block>からダウンロードしてください。</block>
+  <block id="fd64d3e594ae5173f2ee62f662308cac" category="list-text">必要な権限を持つONTAPユーザー。詳細については、<block ref="a6468b781b3a89dc13c3fee9d1db81a2" category="inline-xref-macro-rx"></block>を参照してください。</block>
+  <block id="e3cb810a941efd7da8cfefca1ae812ea" category="section-title">アラート生成</block>
+  <block id="6d92ad33e7ce2c1a31653b50fb8f3fa3" category="paragraph">SMPは、失敗したジョブに対してメールやその他の通知を送信しません。プロセスログを使用してジョブのステータスを確認してください。プロアクティブなアラートについては、ストレージおよびハイパーバイザーレイヤーで通知を設定してください：</block>
+  <block id="b80656f51c56254acff05e0bfe216414" category="inline-link-macro">EMSイベント通知の設定</block>
+  <block id="ea2d04f29c5ae8cbd6dc375853f0b1c1" category="list-text">*ONTAP*：ボリューム容量、Snapshot、SnapMirror、およびランサムウェア対策イベントの電子メールまたはsyslogアラートを送信するようにEMSイベント通知を設定します。詳細については、<block ref="1229d2b5aaa12b3da49f611b3bd36f9f" category="inline-link-macro-rx"></block>を参照してください。</block>
+  <block id="da2e05a5c374cc104c047a20b24eb15c" category="inline-link-macro">Proxmox VE通知に関するドキュメント</block>
+  <block id="7950313367ac821c19ca460522fd5abc" category="list-text">*Proxmox VE*：Proxmox VE通知システムで通知ターゲット（SMTP、sendmail、またはwebhook）とマッチャーを設定して、ノードおよびストレージイベントのアラートを受信します。詳細については、<block ref="2657d51fe7d7d917f5432143c4d7ace6" category="inline-link-macro-rx"></block>を参照してください。</block>
 </blocks>

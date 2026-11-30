@@ -108,13 +108,83 @@ EOF
 
 
 
+[[ontap-user-permissions]]
+=== ONTAPユーザー権限
+
+SMPは、ONTAP REST APIを介してONTAPを管理します。クラスタ `admin`またはSVM `vsadmin`アカウントを使用する代わりに、SMPが必要とするアクセス権限のみを付与するカスタムRESTロールを持つ専用のONTAPユーザーを作成します。
+
+エンドポイントへのアクセスは、そのエンドポイントの配下にあるエンドポイントにも適用されます。たとえば、 `/api/storage/volumes`へのアクセスには、ボリュームスナップショットとボリュームファイルが含まれます。
+
+[cols="2,1,3"]
+|===
+| REST APIエンドポイント | アクセス | 使用目的 
+
+
+| /api/cluster | readonly | ONTAP、検出、ジョブのステータス、および日次AutoSupport指標の追加 
+
+
+| /api/svm/svms | readonly | 検出とSVMの選択 
+
+
+| /api/storage/aggregates | readonly | プロビジョニング中にアグリゲートを選択する 
+
+
+| /api/network/ip/interfaces | readonly | 優先するデータLIFおよびiSCSIターゲットの選択 
+
+
+| /api/storage/volumes | all | データストアボリュームの作成、サイズ変更、削除、スナップショットの作成、復元、削除、FlexCloneボリューム、およびVMディスクの復元 
+
+
+| /api/protocols/nfs/export-policies | read_create_modify | エクスポートポリシーの作成と更新 
+
+
+| /api/storage/luns | all | LUNおよび一時的なLUNクローンの作成、復元、削除 
+
+
+| /api/protocols/san/igroups | all | イニシエータグループの作成と検証、およびリストア後の一時的なigroupの削除 
+
+
+| /api/protocols/san/lun-maps | all | LUNのマッピングとマッピング解除 
+
+
+| /api/storage/file/clone | read_create | バックアップ前のVMのクローン作成とクローン スプリットのステータスチェック 
+
+
+| /api/private/cli/volume/snapshot/restore-file | read_create | スナップショットからのLUN復元 
+
+
+| /api/snapmirror/relationships | read_create | バックアップ後のSnapMirrorの更新。バックアップ ポリシーでこのオプションを使用する場合にのみ必要です。 
+
+
+| /api/storage/storage-units | all | ASA r2システムでのプロビジョニング、バックアップ、およびリストア。ASA r2システムにのみ必要です。 
+|===
+ロールとユーザーを作成するには、ONTAPクラスタで次の手順を実行します：
+
+. 表内の各エンドポイントとアクセス レベルについてコマンドを繰り返し、RESTロールを作成します：
++
+[source, cli]
+----
+security login rest-role create -vserver <cluster_or_svm_name> -role smp_role -api /api/storage/volumes -access all
+----
+. SMPユーザーを作成し、役割を割り当てます：
++
+[source, cli]
+----
+security login create -vserver <cluster_or_svm_name> -user-or-group-name smp_user -application http -authentication-method password -role smp_role
+----
+
+
+SVM管理LIFを使用してONTAPをSMPに追加する場合は、SVM上にロールとユーザーを作成します。プロビジョニング中に利用できるように、 `vserver add-aggregates`コマンドを使用してSMPが使用できるアグリゲートをSVMに割り当てます。
+
+
+
 [[install-and-set-up-storage-manager-for-proxmox]]
 == Proxmox 用の Storage Manager をインストールしてセットアップする
 
 SMPを使い始めるには、指定された仮想マシン上でWindowsオペレーティングシステムを使用してください。SMPは、Windows Server 2019、2022、および2025で実行できます。
 
 .手順
-. SMPパッケージ（約17MB）を https://console.bluexp.netapp.com/automationHub["NetApp Console オートメーションハブ"^]からダウンロードしてください。
+. SMPパッケージ（約17MB）を https://console.netapp.com/automationHub["NetApp Console オートメーションハブ"^]からダウンロードしてください。
 +
 .SMPダウンロードページを表示
 [%collapsible]
@@ -188,6 +258,7 @@ image::proxmox-smp-image5.png[SMPユーザーインターフェイスのホー�
 * SMPがインストールされています
 * SMPインスタンスはProxmoxノードおよびストレージシステムへの接続性を備えています。
 * ONTAP クラスタで NFS または iSCSI ストレージ プールを提供
+* 必要な権限を持つONTAPユーザー。詳細については、<<ONTAPユーザー権限>>を参照してください。
 * DNS名を使用する場合、DNS解決が行われます。それ以外の場合は、検出にIPアドレスを使用してください。
 * この環境は、サポートされているバージョンのProxmox Virtual Environmentサーバーを使用しています。
 
@@ -950,6 +1021,17 @@ image::proxmox-smp-image44.png[ジョブ履歴と操作ステータスを表示�
 image::proxmox-smp-image45.png[クラスタの健全性を示すSMPダッシュボード,VM distribution,and resource utilization]
 
 ====
+
+
+[[alerting]]
+=== アラート生成
+
+SMPは、失敗したジョブに対してメールやその他の通知を送信しません。プロセスログを使用してジョブのステータスを確認してください。プロアクティブなアラートについては、ストレージおよびハイパーバイザーレイヤーで通知を設定してください：
+
+* *ONTAP*：ボリューム容量、Snapshot、SnapMirror、およびランサムウェア対策イベントの電子メールまたはsyslogアラートを送信するようにEMSイベント通知を設定します。詳細については、link:https://docs.netapp.com/us-en/ontap/error-messages/configure-ems-notifications-concept.html["EMSイベント通知の設定"^]を参照してください。
+* *Proxmox VE*：Proxmox VE通知システムで通知ターゲット（SMTP、sendmail、またはwebhook）とマッチャーを設定して、ノードおよびストレージイベントのアラートを受信します。詳細については、link:https://pve.proxmox.com/pve-docs/chapter-notifications.html["Proxmox VE通知に関するドキュメント"^]を参照してください。
+
+
 
 
 [[summary]]
